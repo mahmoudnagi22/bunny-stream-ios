@@ -4,16 +4,18 @@ class FairPlayStreamHandler: NSObject, AVAssetResourceLoaderDelegate {
   private let videoId: String
   private let libraryId: Int
   private let urlSession = URLSession(configuration: .default)
-  private var fairPlayURL: URL
+  private var certificateURL: URL
+  private var licenseURL: URL
   private var headers: [String: String]?
-  
+
   init(videoId: String, libraryId: Int, headers: [String: String]? = nil) {
     self.videoId = videoId
     self.libraryId = libraryId
-    self.fairPlayURL = URL(string: "\(Constants.videoCoreBaseUrlString)/FairPlayLicense/\(libraryId)/\(videoId)")!
+    self.certificateURL = URL(string: "\(Constants.videoCoreBaseUrlString)/FairPlay/\(libraryId)/certificate")!
+    self.licenseURL = URL(string: "\(Constants.videoCoreBaseUrlString)/FairPlay/\(libraryId)/license/?videoId=\(videoId)")!
     self.headers = headers
   }
-  
+
   func setupAssetPlayback(url: URL) -> AVPlayerItem {
     var options: [String: Any]? = nil
     if let headers = self.headers {
@@ -23,7 +25,7 @@ class FairPlayStreamHandler: NSObject, AVAssetResourceLoaderDelegate {
     asset.resourceLoader.setDelegate(self, queue: DispatchQueue.main)
     return AVPlayerItem(asset: asset)
   }
-  
+
   func resourceLoader(_ resourceLoader: AVAssetResourceLoader, shouldWaitForLoadingOfRequestedResource loadingRequest: AVAssetResourceLoadingRequest) -> Bool {
     if let url = loadingRequest.request.url,
        url.scheme == "skd",
@@ -50,30 +52,30 @@ private extension FairPlayStreamHandler {
       loadingRequest.finishLoading(with: error)
     }
   }
-  
+
   private func fetchCertificate(contentIdentifier: Data) async throws -> Data {
-    let (data, _) = try await urlSession.data(from: fairPlayURL)
+    let (data, _) = try await urlSession.data(from: certificateURL)
     let certificateResponse = try JSONDecoder().decode(CertificateResponse.self, from: data)
     guard let certificateData = Data(base64Encoded: certificateResponse.certificate) else {
       throw FairPlayHandlerError.invalidCertificateData
     }
-    
+
     return certificateData
   }
-  
+
   private func fetchCKC(spcData: Data) async throws -> Data {
-    var request = URLRequest(url: fairPlayURL)
+    var request = URLRequest(url: licenseURL)
     request.httpMethod = "POST"
     let spcRequest = SPCRequest(spc: spcData.base64EncodedString())
     request.httpBody = try JSONEncoder().encode(spcRequest)
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-    
+
     let (data, _) = try await urlSession.data(for: request)
     let ckcResponse = try JSONDecoder().decode(CKCResponse.self, from: data)
     guard let ckcData = Data(base64Encoded: ckcResponse.ckc) else {
       throw FairPlayHandlerError.invalidCKCData
     }
-    
+
     return ckcData
   }
 }
