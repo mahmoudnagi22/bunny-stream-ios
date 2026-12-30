@@ -14,7 +14,6 @@ let package = Package(
     .library(name: "BunnyStreamCameraUpload", targets: ["BunnyStreamCameraUpload"])
   ],
   dependencies: [
-    .package(url: "https://github.com/apple/swift-openapi-generator", exact: "1.7.0"),
     .package(url: "https://github.com/apple/swift-openapi-runtime", exact: "1.12.0"),
     .package(url: "https://github.com/apple/swift-openapi-urlsession", exact: "1.0.2"),
     .package(url: "https://github.com/tus/TUSKit.git", from: "3.4.3"),
@@ -38,10 +37,7 @@ let package = Package(
         ),
       ],
       path: "Sources/BunnyStreamAPI",
-      exclude: ["GeneratedSources"],
-      plugins: [
-        .plugin(name: "OpenAPIGenerator", package: "swift-openapi-generator"),
-      ]
+      exclude: ["openapi.yml", "openapi-generator-config.yaml"]
     ),
     .target(
       name: "BunnyStreamUploader",

@@ -2220,6 +2220,7 @@ public enum Components {
             case _8 = 8
             case _9 = 9
             case _10 = 10
+            case _11 = 11
         }
         /// Represents the heatmap data for a video. Each key represents a time segment and its corresponding watch percentage.
         ///
